@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Autlán | Financial Intelligence V10.1</title>
+<title>Autlán | Financial Intelligence V10.2</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#f4f5f7;color:#243746;font:14px Arial,Helvetica,sans-serif;line-height:1.45}
@@ -132,7 +132,7 @@
     .sticky-bar{position:static}
     .grid{grid-template-columns:1fr}
   }
-.chart-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chart-stats>div{flex:1 1 220px;background:#f6f4f8;border-radius:6px;padding:8px 10px}.chart-stats small{display:block}.fin-grid .fin-card{cursor:default} @media(max-width:700px){.v8heat,.sim-grid{grid-template-columns:1fr}}
+.chart-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:10px}.chart-stats>div{min-width:0;background:#f6f4f8;border-radius:6px;padding:8px 10px}.chart-stats small{display:block}.fin-grid .fin-card{cursor:default} @media(max-width:700px){.v8heat,.sim-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -144,7 +144,7 @@
   </div>
   <div class="eyebrow">INTELIGENCIA FINANCIERA / 2016–2026</div>
   <h1>Diagnóstico financiero histórico</h1>
-  <small>BMV: AUTLAN B · 40 trimestres · 4T16–3T26 · USD millones · V10</small>
+  <small>BMV: AUTLAN B · 40 trimestres · 4T16–3T26 · USD millones · V10.2</small>
 </header>
 
 <main>
@@ -176,19 +176,9 @@
     <div id="bizcards" class="grid"></div>
 
     <h3>Ingresos y resultados · USD millones</h3>
-    <div class="note">Para evitar distorsión por escala, los <strong>Ingresos</strong> se muestran en el panel superior y las partidas de <strong>Resultados y RIF</strong> en el panel inferior con ejes independientes.</div>
+    <div class="note">Ingresos en barras y resultados en líneas, con una escala común en USD millones. Selecciona los indicadores que deseas comparar.</div>
     <div id="bizlegend" class="controls"></div>
-    <div class="chart-box" style="margin-top:12px"><h4>Ingresos y resultados · Vista combinada</h4><div class="note">Barras: eje derecho (ingresos). Líneas: eje izquierdo (resultados). Ambos en USD M.</div><div id="combinedchart"></div></div>
-    <div class="dual-charts">
-      <div class="chart-box">
-        <h4>Ingresos totales (USD M)</h4>
-        <div id="revchart"></div>
-      </div>
-      <div class="chart-box">
-        <h4>Márgenes absolutos y resultados (USD M)</h4>
-        <div id="bizchart"></div>
-      </div>
-    </div>
+    <div class="chart-box" style="margin-top:12px"><div id="combinedchart"></div></div>
     <div id="bizdetail" class="note"></div>
 
     <h3>Conversión de ingresos en rentabilidad · %</h3>
@@ -390,7 +380,7 @@
     <div class="note">Serie trimestral estandarizada: CF-Export-13-11-2026.xlsx (LSEG, Financial Summary, Balance Sheet, Income Statement), exportación histórica del proyecto. Contrastada en estructura y cifras de cierre con Informe Integral M1, tablas 1, 7 y 9, y archivos adjuntos. La base 10Y presenta faltantes en resultados de 3T26 y definiciones distintas; los dos archivos de puntos 1–4 terminan en 2T26. No se mezclan series mensuales repetidas ni cifras anuales con trimestrales. ROA, ROE y actividad son LTM según LSEG. Deuda neta/EBITDA es cálculo propio LTM, no razón BMV. Los semáforos son umbrales analíticos ilustrativos, no covenants ni calificaciones oficiales; actividad no tiene semáforo por su interpretación contextual. ND significa no disponible. Promedios simples de observaciones disponibles dentro del rango. No incluye estrategia de cobertura.</div>
   </section>
 
-  <footer class="muted">Autlán · Análisis académico · Datos históricos, no cotizaciones en vivo · Versión V10.</footer>
+  <footer class="muted">Autlán · Análisis académico · Datos históricos, no cotizaciones en vivo · Versión V10.2.</footer>
 </main>
 
 <script>
@@ -676,7 +666,8 @@ function multiLineChart(id, labels, sets, unit, options = {}) {
   lo -= pad;
 
   const W = 820, H = 260, L = 64, R = dualActive ? 750 : 795, T = 26, B = 220;
-  const X = i => L + i * (R - L) / Math.max(1, labels.length - 1);
+  const inset = sets.some(isBar) ? Math.min(14,(R-L)/Math.max(2,labels.length*2)) : 0;
+  const X = i => labels.length === 1 ? (L+R)/2 : L + inset + i * (R - L - 2*inset) / (labels.length - 1);
   const Y = v => B - (v - lo) * (B - T) / (hi - lo);
 
   const Ybar = v => dualActive ? B-v*(B-T)/rightMax : Y(v);
@@ -1017,10 +1008,6 @@ function renderBusiness() {
     </div>`;
   }).join('');
 
-  // Gráfica superior: Ingresos separados para evitar aplastamiento de utilidades
-  multiLineChart('revchart', labels, [
-    { k: 'rev', n: 'Ingresos', c: '#385061', type: 'bar', v: ids.map(i => val('rev', i)) }
-  ], 'USD M');
 
   // Checkboxes para resultados
   $('bizlegend').innerHTML = resSeries.map(([k, n, c]) =>
@@ -1037,8 +1024,7 @@ function renderBusiness() {
   const activeSets = resSeries
     .filter(([k]) => enabledRes.has(k))
     .map(([k, n, c]) => ({ k, n, c, v: ids.map(i => val(k, i)) }));
-  multiLineChart('bizchart', labels, activeSets, 'USD M');
-  multiLineChart('combinedchart', labels, [{k:'rev',n:'Ingresos',c:'#385061',type:'bar',v:ids.map(i=>val('rev',i))},...activeSets], 'USD M', {dual:true});
+  multiLineChart('combinedchart', labels, [{k:'rev',n:'Ingresos',c:'#385061',type:'bar',v:ids.map(i=>val('rev',i))},...activeSets], 'USD M');
 
   // Gráfica de márgenes %
   const marginSets = [
